@@ -383,21 +383,28 @@
     return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   }
 
+  // This service has no namespace concept — every key is global and public,
+  // so we prefix heavily to avoid colliding with anyone else's counters.
+  function countKey(name){
+    return `${COUNT_NAMESPACE}-${slug(name)}`;
+  }
+
   async function hitCount(name){
     try{
-      const res = await fetch(`https://api.countapi.xyz/hit/${COUNT_NAMESPACE}/${slug(name)}`);
+      const res = await fetch(`https://countapi.mileshilliard.com/api/v1/hit/${countKey(name)}`);
       if(!res.ok) return null;
       const data = await res.json();
-      return data.value;
+      return Number(data.value);
     }catch(e){ return null; }
   }
 
   async function getCount(name){
     try{
-      const res = await fetch(`https://api.countapi.xyz/get/${COUNT_NAMESPACE}/${slug(name)}`);
-      if(!res.ok) return 0; // key doesn't exist yet — nobody has drawn it
+      const res = await fetch(`https://countapi.mileshilliard.com/api/v1/get/${countKey(name)}`);
+      if(res.status === 404) return 0; // nobody has drawn this one yet
+      if(!res.ok) return 0;
       const data = await res.json();
-      return data.value || 0;
+      return Number(data.value) || 0;
     }catch(e){ return 0; }
   }
 
